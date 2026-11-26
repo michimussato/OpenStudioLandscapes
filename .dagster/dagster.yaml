@@ -1,0 +1,13 @@
+%YAML 1.1
+---
+auto_materialize:
+  enabled: true
+  use_sensors: true
+concurrency:
+  default_op_concurrency_limit: 1
+run_queue:
+  block_op_concurrency_limited_runs:
+    enabled: true
+  max_concurrent_runs: 1
+telemetry:
+  enabled: false
