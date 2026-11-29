@@ -180,6 +180,7 @@
             # I have not found this anywhere in the docs:
             # - why not `config.services.postgres.port.value`?
             port = config.services.postgres.port;
+            # port = "${toString config.processes.dagster-mysql.ports.dagit.value}";
           };
         };
       };
@@ -337,6 +338,23 @@
       };
     };
 
+    # # `devenv --profile dagster-postgres-profile up`
+    # dagster-postgres-noinstall-profile.module = {
+    #   processes = {
+    #     dagster-postgres = {
+    #       exec = lib.mkForce ''
+    #         mkdir -p ''${DAGSTER_HOME}
+    #         # install-features-local
+    #         dagster dev --log-level=debug --port=${toString config.processes.dagster-postgres.ports.dagit.value} --workspace="''${DAGSTER_WORKSPACE}"
+    #       '';
+    #     };
+    #   };
+    #   env = {
+    #     DAGSTER_HOME = config.env.DAGSTER_HOME_PG;
+    #     DAGSTER_WORKSPACE = config.env.DAGSTER_WORKSPACE_PG;
+    #   };
+    # };
+
     # `devenv --profile db-postgres-profile up`
     db-postgres-profile.module = {
       services.postgres = {
@@ -359,7 +377,7 @@
         ];
         package = pkgs.postgresql_17;
         listen_addresses = "*";
-        port = 2345;
+        port = 2345;  # This does not work dynamically yet
         # port = 7654;
         initialScript = ''
           ALTER ROLE postgres WITH LOGIN;
@@ -385,6 +403,12 @@
     openstudiolandscapes = {
       extends = [ "dagster-postgres-profile" "db-postgres-profile" ];
     };
+
+    # # to not install features if they already have been installed
+    # # - for faster dev
+    # openstudiolandscapes-noinstall = {
+    #   extends = [ "dagster-postgres-noinstall-profile" "db-postgres-profile" ];
+    # };
 
   };
 }

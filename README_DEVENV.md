@@ -5,6 +5,7 @@
 <!-- TOC -->
 * [`devenv` OpenStudioLandscapes](#devenv-openstudiolandscapes)
   * [Run full stack](#run-full-stack)
+    * [For faster dev](#for-faster-dev)
   * [Install Feature](#install-feature)
 <!-- TOC -->
 
@@ -24,6 +25,14 @@ devenv allow
 
 ```shell
 devenv --profile openstudiolandscapes up
+```
+
+### For faster dev
+
+Does not work yet
+-> Ah yes, `venv` lives in a different profile...
+```shell
+devenv --profile openstudiolandscapes-noinstall up
 ```
 
 ---

@@ -440,7 +440,10 @@ class DockerConfigModel(BaseConfig):
     )
     docker_registry_config: DockerRegistryConfig = Field()
     docker_pull_policy: DockerPullPolicy = Field(
-        default=DockerPullPolicy.always,
+        # Need to set the default to missing, otherwise Docker
+        # will try to pull openstudiolandscapes images from Docker Hub
+        # Error response from daemon: pull access denied for openstudiolandscapes_opencue_build_docker_image_rest_gateway, repository does not exist or may require 'docker login'
+        default=DockerPullPolicy.missing,
         examples=[i.name for i in DockerPullPolicy],
         description="Run `docker` commands with the `--pull=<POLICY>` option.",
     )
