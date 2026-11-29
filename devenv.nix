@@ -22,8 +22,8 @@
 #    DAGSTER_HOME_MS = "${config.devenv.root}/.dagster_home/.mysql";
 #    DAGSTER_WORKSPACE_MS = "${config.devenv.root}/.dagster_home/.mysql/workspace.yaml";
 
-    DAGSTER_HOME_PG = "${config.devenv.root}/.dagster_home/.postgres";
-    DAGSTER_WORKSPACE_PG = "${config.devenv.root}/workspace.yaml";
+    DAGSTER_HOME_PG = "${config.devenv.root}/devenv_test/dagster_home/postgres";
+    DAGSTER_WORKSPACE_PG = "${config.devenv.root}/devenv_test/workspace.yaml";
 
     POSTGRES_USER = "postgres";
     POSTGRES_PASSWORD = "mysecretpassword";
@@ -177,7 +177,7 @@
   };
 
   # .dagster_home_postgres/workspace.yaml
-  files."./workspace.yaml" = {
+  files."./devenv_test/workspace.yaml" = {
     copyMode = "symlink";
     yaml = {
       load_from = [
@@ -315,6 +315,7 @@
       processes = {
         dagster-postgres = {
           exec = lib.mkForce ''
+            mkdir -p ''${DAGSTER_HOME}
             install-features-local
             dagster dev --log-level=debug --port=${toString config.processes.dagster-postgres.ports.dagit.value} --workspace="''${DAGSTER_WORKSPACE}"
           '';

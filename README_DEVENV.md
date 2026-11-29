@@ -64,8 +64,14 @@ Deconstructing the command:
    ```
    
 2. Start OpenStudioLandscapes in `devenv shell`:
+   > [!WARNING]
+   > 
+   > ```shell
+   > dagster._core.errors.DagsterInvariantViolationError: $DAGSTER_HOME "/home/michael/git/backup_copy/repos/OpenStudioLandscapes/devenv_test/dagster_home/postgres" is not a directory or does not exist. Dagster requires this environ
+   > ment variable to be set to an existing directory in your filesystem
+   > ```
    ```shell
-   export DAGSTER_HOME="/home/michael/git/backup_copy/repos/OpenStudioLandscapes/.dagster_home/.postgres"
+   # export DAGSTER_HOME="/home/michael/git/backup_copy/repos/OpenStudioLandscapes/.dagster_home/.postgres"
    dagster dev \
        --workspace="/home/michael/git/backup_copy/repos/OpenStudioLandscapes/workspace.yaml" \
        --host="0.0.0.0"
