@@ -11,8 +11,6 @@
   # subdirectory will be created:
   # - ~/.config/OpenStudioLandscapes
   env = {
-    DOCKER_CONFIG_JSON = "${config.devenv.root}/.docker/config.json";
-    OPENSTUDIOLANDSCAPES_CONFIGS_ROOT = "${config.devenv.root}/.config/OpenStudioLandscapes";
     # Sensor Status can be one of:
     # - STOPPED
     # - RUNNING
@@ -20,6 +18,28 @@
     # OPENSTUDIOLANDSCPES_OPENRV_BUILDER__CHECK_FOR_NEW_COMMITS_SENSOR_STATUS = "STOPPED";
     # Sensor interval in hours:
     # OPENSTUDIOLANDSCPES_OPENRV_BUILDER__CHECK_FOR_NEW_COMMITS_SENSOR_INTERVAL = "48";
+
+#    DAGSTER_HOME_MS = "${config.devenv.root}/.dagster_home/.mysql";
+#    DAGSTER_WORKSPACE_MS = "${config.devenv.root}/.dagster_home/.mysql/workspace.yaml";
+
+    DAGSTER_HOME_PG = "${config.devenv.root}/.dagster_home/.postgres";
+    DAGSTER_WORKSPACE_PG = "${config.devenv.root}/workspace.yaml";
+
+    POSTGRES_USER = "postgres";
+    POSTGRES_PASSWORD = "mysecretpassword";
+    POSTGRES_DB = "postgres";
+
+    # OpenStudioLandscapes Vars
+    OPENSTUDIOLANDSCAPES__ATTACH_GRAFANA_ALLOY_TO_COMPOSE_SCOPE = "0";
+    OPENSTUDIOLANDSCAPES__AUTO_FIX_MISSING_KEYS = "0";
+    OPENSTUDIOLANDSCAPES__ATTACH_PANGOLIN_SITE_TO_COMPOSE_SCOPE = "0";
+    OPENSTUDIOLANDSCAPES__DOMAIN_WAN = "openstudiolandscapes.meemoo.ch";
+    DOCKER_CONFIG_JSON = "${config.devenv.root}/.docker/config.json";
+#    OPENSTUDIOLANDSCAPES_CONFIGS_ROOT = "${config.devenv.root}/devenv_test/config/OpenStudioLandscapes";
+    OPENSTUDIOLANDSCAPES__CONFIGSTORE_ROOT = "${config.devenv.root}/devenv_test/config";
+    OPENSTUDIOLANDSCAPES__CONFIGSTORE_VCS = "${config.devenv.root}/devenv_test/config";
+    OPENSTUDIOLANDSCAPES__DOT_LANDSCAPES_ROOT = "${config.devenv.root}/devenv_test/landscapes";
+    OPENSTUDIOLANDSCAPES__LOGS_ROOT = "${config.devenv.root}/devenv_test/logs/OpenStudioLandscapes";
   };
 
   # https://devenv.sh/packages/
@@ -30,14 +50,14 @@
     # pkgs.gocryptfs  # This is actually a runtime dependency
     # pkgs.sudo
     # pkgs.polkit  # pkexec
-    # pkgs.libpq
+    pkgs.postgresql_17
+    pkgs.libpq
   ];
 
   languages.python = {
     enable = true;
     venv.enable = true;
     uv = {
-      # let's start with false
       enable = true;
       sync = {
         enable = true;
@@ -56,19 +76,19 @@
   # https://devenv.sh/processes/
   # processes.dev.exec = "${lib.getExe pkgs.watchexec} -n -- ls -la";
   processes = {
-    openstudiolandscapes = {
+#    dagster-mysql = {
+#      ports.dagit.allocate = 3000;
+#      exec = "";
+#    };
+    dagster-postgres = {
       ports.dagit.allocate = 3000;
-      exec = "dagster dev --port ${toString config.processes.openstudiolandscapes.ports.dagit.value} --workspace $DAGSTER_WORKSPACE";
+
+      exec = "";
     };
   };
 
   # Files
-  # - https://devenv.sh/creating-files/
-  #
-  # The copyMode attribute accepts:
-  # - symlink (default): symlink to the read-only file in the Nix store. Edits are not possible; devenv keeps the link pointed at the current contents.
-  # - seed: copy the file into place once, only if it does not already exist, and make it writable. Existing files are left untouched, so your edits are preserved. This is useful for seeding configuration files from templates that the user can then edit to fit their project.
-  # - copy: copy the file into place as a writable file, overwriting it with fresh contents on every shell entry. The file is replaced atomically, by renaming a temporary file in the same directory over it, so tools that walk the project never see it missing. This is useful when a tool must write to the file in place but devenv should remain the source of truth.
+  # - https://devenv.sh/creating-ficwd =les/
   #
   # Docker Config File
   # Todo:
@@ -81,13 +101,13 @@
     json = {};
   };
 
-  # dagster.yaml for SQLite
-  files.".dagster/dagster.yaml" = {
+  # .dagster_home_mysql/dagster.yaml
+  files.".dagster_home/.mysql/dagster.yaml" = {
     copyMode = "seed";
     yaml = {
       auto_materialize = {
         enabled = true;
-        use_sensors = true;
+        use_sensors = false;
       };
       concurrency = {
         default_op_concurrency_limit = 1;
@@ -104,17 +124,32 @@
     };
   };
 
-  # dagster.yaml for PostgreSQL
-  files.".dagster-postgres/dagster.yaml" = {
-    copyMode = "seed";
+#  # .dagster_home_mysql/workspace.yaml
+#  files.".dagster_home/workspace.yaml" = {
+#    copyMode = "seed";
+#    yaml = {
+#      load_from = [
+#        {
+#          python_module = {
+#            module_name = "OpenStudioLandscapes.OpenRV_Builder._definitions_with_upstream_specs";
+#            location_name = "OpenStudioLandscapes-OpenRV-Builder";
+#          };
+#        }
+#      ];
+#    };
+#  };
+
+  # .dagster_home_postgres/dagster.yaml
+  files.".dagster_home/.postgres/dagster.yaml" = {
+    copyMode = "symlink";
     yaml = {
       auto_materialize = {
         enabled = true;
         use_sensors = true;
       };
-      concurrency = {
-        default_op_concurrency_limit = 1;
-      };
+      # concurrency = {
+      #   default_op_concurrency_limit = 1;
+      # };
       run_queue = {
         block_op_concurrency_limited_runs = {
           enabled = true;
@@ -127,20 +162,23 @@
       storage = {
         postgres = {
           postgres_db = {
-            db_name = "postgres";
+            db_name = config.env.POSTGRES_DB;
+            username = config.env.POSTGRES_USER;
+            # username = builtins.getEnv "USER";
+            password = config.env.POSTGRES_PASSWORD;
             hostname = "localhost";
-            password = "mysecretpassword";
-            port = "2345";
-            username = "postgres";
+            # I have not found this anywhere in the docs:
+            # - why not `config.services.postgres.port.value`?
+            port = config.services.postgres.port;
           };
         };
       };
     };
   };
 
-  # .dagster_home_mysql/workspace.yaml
+  # .dagster_home_postgres/workspace.yaml
   files."./workspace.yaml" = {
-    copyMode = "seed";
+    copyMode = "symlink";
     yaml = {
       load_from = [
         {
@@ -153,138 +191,101 @@
     };
   };
 
-  # # .dagster_home_mysql/dagster.yaml
-  # files.".dagster_home_postgres/dagster.yaml" = {
-  #   copyMode = "seed";
-  #   yaml = {
-  #     auto_materialize = {
-  #       enabled = true;
-  #       use_sensors = true;
-  #     };
-  #     concurrency = {
-  #       default_op_concurrency_limit = 1;
-  #     };
-  #     run_queue = {
-  #       block_op_concurrency_limited_runs = {
-  #         enabled = true;
-  #       };
-  #       max_concurrent_runs = 1;
-  #     };
-  #     telemetry = {
-  #       enabled = false;
-  #     };
-  #     storage = {
-  #       postgres = {
-  #         postgres_db = {
-  #           username = "postgres";
-  #           password = "mysecretpassword";
-  #           hostname = "localhost";
-  #           db_name = "postgres";
-  #           port = 5432;
-  #         };
-  #       };
-  #     };
-  #   };
-  # };
+  # install-features-local
+  # - installs locally clone Features found
+  #   in ./.features/
+  # - path of .features is hard coded for now
+  #   and is expected in the root dir of the
+  #   OpenStudioLandscapes Git repository
+  scripts.install-features-local.exec = ''
+    pushd ${config.devenv.root} || exit 1
 
-  # # .dagster_home_mysql/workspace.yaml
-  # files.".dagster_home_postgres/workspace.yaml" = {
-  #   copyMode = "seed";
-  #   yaml = {
-  #     load_from = [
-  #       {
-  #         python_module = {
-  #           module_name = "OpenStudioLandscapes.OpenRV_Builder._definitions_with_upstream_specs";
-  #           location_name = "OpenStudioLandscapes-OpenRV-Builder";
-  #         };
-  #       }
-  #     ];
-  #   };
-  # };
+    for d in ./.features/*
+    do
+      echo "Installing \"$(basename ''${d})\"..."
+      # echo "''${d}"
+      uv pip install --editable "''${d}"
+      echo "Done."
+    done
+
+    pushd || exit 1
+  '';
+
+  # install-features-repo (example; not functional atm)
+  # (devenv) [michael@lenovo OpenStudioLandscapes] (devenv-migration)$ install-features-repo
+  # [11-29-2026 10:55:42] [DEBUG   ]:    [OpenStudioLandscapes.cli] args = ['clone-feature', '--repo=https://github.com/michimussato/OpenStudioLandscapes-Kitsu.git', '--install']
+  # [11-29-2026 10:55:42] [INFO    ]:    [OpenStudioLandscapes.cli] Parsing arguments...
+  # [11-29-2026 10:55:42] [DEBUG   ]:    [OpenStudioLandscapes.cli] Args parsed = Namespace(verbosity='WARNING', attach_grafana_alloy_to_compose_scope='0', attach_pangolin_site_to_compose_scope='0', domain_wan='openstudiolandscapes.meemoo.ch', config_store=PosixPath('~/.config/OpenStudioLandscapes/config-store'), config_store_vcs=PosixPath('~/.config/OpenStudioLandscapes/config-store'), landscapes_root=PosixPath('~/.local/share/OpenStudioLandscapes'), logs_root=PosixPath('~/.config/OpenStudioLandscapes'), landscapes_id=None, auto_fix_missing_keys='0', skip_update_check=False, auto_update=False, keepalive=1, sub_command='clone-feature', repo='https://github.com/michimussato/OpenStudioLandscapes-Kitsu.git', install=True)
+  # [11-29-2026 10:55:42] [CRITICAL]:    [OpenStudioLandscapes.cli] Setting CLI logging to: level WARNING...
+  # [11-29-2026 10:55:42] [CRITICAL]:    [OpenStudioLandscapes.cli] CLI logging configured: level (30) WARNING
+  # [11-29-2026 10:55:42] [CRITICAL]:    [OpenStudioLandscapes.cli] CLI logging configured: effective level 30
+  # [11-29-2026 10:55:46] [CRITICAL]:    [OpenStudioLandscapes.cli] Executing the following command: `pip install --editable /home/michael/git/backup_copy/repos/OpenStudioLandscapes/.features/OpenStudioLandscapes-Kitsu`
+  # /nix/store/10dxp0qxqxxsyiljrh2kp0xqhz6arhcx-bash-5.3p15/bin/sh: line 1: pip: command not found
+  # [11-29-2026 10:55:46] [CRITICAL]:    [OpenStudioLandscapes.cli] Installation result return code: 127
+  # [11-29-2026 10:55:46] [CRITICAL]:    [OpenStudioLandscapes.cli] Installation failed. Install manually as described here:
+  # [11-29-2026 10:55:46] [CRITICAL]:    [OpenStudioLandscapes.cli]
+  #
+  # Install Feature with:
+  #         `source /home/michael/git/backup_copy/repos/OpenStudioLandscapes/.venv/bin/activate && pip install --editable /home/michael/git/backup_copy/repos/OpenStudioLandscapes/.features/OpenStudioLandscapes-Kitsu`
+  #         In Dagster: 'Reload definitions`.
+  #         This will create:
+  #         - '~/.config/OpenStudioLandscapes/config-store/OpenStudioLandscapes-Kitsu/config.yml'
+  #         Edit this file according to your needs and
+  #         see https://github.com/michimussato/OpenStudioLandscapes-Kitsu#default-configuration for more information.
+  #
+  # [11-29-2026 10:55:46] [CRITICAL]:    [OpenStudioLandscapes.cli] Import test result return code: 0
+  # scripts.install-features-repo.exec = ''
+  #   openstudiolandscapes clone-feature --repo=https://github.com/michimussato/OpenStudioLandscapes-Kitsu.git --install
+  # '';
+
+#  files."./devenv_test/install_features.sh" = {
+#    copyMode = "symlink";
+#    yaml = {
+#      load_from = [
+#        {
+#          python_module = {
+#            module_name = "OpenStudioLandscapes.engine.definitions";
+#            location_name = "OpenStudioLandscapes Engine";
+#          };
+#        }
+#      ];
+#    };
+#  };
+
+#  # .dagster_home_postgres/workspace.yaml
+#  files.".dagster_home_postgres/initial_script.sql" = {
+#    copyMode = "symlink";
+#    # initialScript = ''
+#    #   CREATE ROLE postgres WITH LOGIN PASSWORD 'mysecretpassword' CREATEDB;
+#    # '';
+#    #  # ALTER ROLE postgres WITH LOGIN;
+#    #  # CREATE SCHEMA public;
+#    #  # GRANT USAGE ON SCHEMA public TO postgres;
+#    #  # GRANT CREATE ON SCHEMA public TO postgres;
+#    #  # GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres;
+#    # '';
+#    text = ''
+#      CREATE ROLE postgres WITH LOGIN PASSWORD 'mysecretpassword' CREATEDB;
+#    '';
+#  };
 
   # https://devenv.sh/services/
   # - https://youtu.be/joIeF6uuMC0?list=PLfdfqqNJDWhcDaR3vzn1PtT2aGrl4UiSk&t=949
   # Test
   # `pg_isready --host localhost --port 5432 --username postgres`
-  # `devenv processes up postgres`
+  # `devenv processes up postgres -d`
+  # `devenv processes logs postgres`
+  # `devenv processes list`
   # `devenv processes down postgres`
-  # services.postgres = {
-  #   enable = false;
-  #   package = pkgs.postgresql_17;
-  #   createDatabase = false;
-  #   initdbArgs = [
-# #      "--show"
-  #     #    98 │ VERSION=17.11
-  #     #    99 │ PGDATA=/home/michael/git/backup_copy/repos/OpenStudioLandscapes-OpenRV-Builder/.devenv/state/postgres
-  #     #   100 │ share_path=/nix/store/0m6z1g5zrgngyysmgj7qsvcz0xz8l8a9-postgresql-17.11/share/postgresql
-  #     #   101 │ PGPATH=/nix/store/0m6z1g5zrgngyysmgj7qsvcz0xz8l8a9-postgresql-17.11/bin
-  #     #   102 │ POSTGRES_SUPERUSERNAME=michael
-  #     #   103 │ POSTGRES_BKI=/nix/store/0m6z1g5zrgngyysmgj7qsvcz0xz8l8a9-postgresql-17.11/share/postgresql/postgres.bki
-  #     #   104 │ POSTGRESQL_CONF_SAMPLE=/nix/store/0m6z1g5zrgngyysmgj7qsvcz0xz8l8a9-postgresql-17.11/share/postgresql/postgresql.conf.sample
-  #     #   105 │ PG_HBA_SAMPLE=/nix/store/0m6z1g5zrgngyysmgj7qsvcz0xz8l8a9-postgresql-17.11/share/postgresql/pg_hba.conf.sample
-  #     #   106 │ PG_IDENT_SAMPLE=/nix/store/0m6z1g5zrgngyysmgj7qsvcz0xz8l8a9-postgresql-17.11/share/postgresql/pg_ident.conf.sample
-  #     #   107 │ cp: cannot create regular file '/home/michael/git/backup_copy/repos/OpenStudioLandscapes-OpenRV-Builder/.devenv/state/postgres/postgresql.conf':
-  #     #       │  No such file or directory
-  #     "--debug"
-  #     "--username=postgres"
-  #   ];
-  #   listen_addresses = "localhost,127.0.0.1";
-  #   #listen_addresses = "localhost";
-  #   # listen_addresses = "*";
-  #   initialDatabases = [
-  #     {
-  #       "name" = "postgres";
-  #       "user" = "postgres";
-  #       "pass" = "mysecretpassword";
-  #       # psycopg.errors.InsufficientPrivilege: permission denied for schema public
-  #       # sqlalchemy.exc.ProgrammingError: (psycopg.errors.InsufficientPrivilege) permission denied for schema public
-# #        initialSQL = ''
-# #          CREATE SCHEMA public;
-# #          GRANT USAGE ON SCHEMA public TO postgres;
-# #          GRANT CREATE ON SCHEMA public TO postgres;
-# #          GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres;
-# #        '';
-  #     }
-  #   ];
-  #   port = 5432;
-# #    initialScript = ''
-# #      CREATE ROLE postgres WITH LOGIN PASSWORD 'mysecretpassword' CREATEDB;
-# #    '';
-  #     # ALTER ROLE postgres WITH LOGIN;
-  #     # CREATE SCHEMA public;
-  #     # GRANT USAGE ON SCHEMA public TO postgres;
-  #     # GRANT CREATE ON SCHEMA public TO postgres;
-  #     # GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres;
-# #    '';
-  # };
+
   # Todo:
   #  - [ ] Enable PostgreSQL as backend for Dagster
   #  - [ ] Is Docker as a service needed?
   #        - pkgs.docker
   #        - How would we add $USER to the `docker` group?
 
-  # # https://devenv.sh/scripts/
-  # scripts.openstudiolandscapes-openrv-builder-mysql = {
-  #   exec = ''
-  #     dagster dev --workspace $DAGSTER_WORKSPACE_MYSQL
-  #   '';
-  # };
-  # scripts.openstudiolandscapes-openrv-builder-postgresql = {
-  #   exec = ''
-  #     dagster dev --workspace $DAGSTER_WORKSPACE_POSTGRESQL
-  #   '';
-  #   # env = {};
-  # };
-  # scripts.openstudiolandscapes-openrv-builder = {
-# #    exec = config.scripts.openstudiolandscapes-openrv-builder-mysql.exec;
-  #   exec = ''
-  #     export DAGSTER_HOME=/home/michael/git/backup_copy/repos/OpenStudioLandscapes-OpenRV-Builder/.dagster_home_postgres
-  #     dagster dev --workspace /home/michael/git/backup_copy/repos/OpenStudioLandscapes-OpenRV-Builder/.dagster_home_postgres/workspace.yaml
-  #   '';
-  # };
-
   scripts.create_openstudiolandscapes_configs_root.exec = ''
-    mkdir -p $OPENSTUDIOLANDSCAPES_CONFIGS_ROOT
+    mkdir -p "''${OPENSTUDIOLANDSCAPES__CONFIGSTORE_ROOT}"
   '';
 
   # https://devenv.sh/basics/
@@ -295,46 +296,88 @@
   # See full reference at https://devenv.sh/reference/options/
 
   profiles = {
-    # `devenv --profile mysql up openstudiolandscapes-openrv-builder`
-    mysql.module = {
-      env = {
-        DAGSTER_HOME = "${config.devenv.root}/.dagster_home_mysql";
-        DAGSTER_WORKSPACE = "${config.devenv.root}/.dagster_home_mysql/workspace.yaml";
-      };
 
+#    # `devenv --profile dagster-mysql-profile up`
+#    dagster-mysql-profile.module = {
+#      processes = {
+#        dagster-mysql = {
+#          exec = lib.mkForce "dagster dev --log-level=debug --port=${toString config.processes.dagster-mysql.ports.dagit.value} --workspace=$DAGSTER_WORKSPACE";
+#        };
+#      };
+#      env = {
+#        DAGSTER_HOME = config.env.DAGSTER_HOME_MS;
+#        DAGSTER_WORKSPACE = config.env.DAGSTER_WORKSPACE_MS;
+#      };
+#    };
+
+    # `devenv --profile dagster-postgres-profile up`
+    dagster-postgres-profile.module = {
+      processes = {
+        dagster-postgres = {
+          exec = lib.mkForce ''
+            install-features-local
+            dagster dev --log-level=debug --port=${toString config.processes.dagster-postgres.ports.dagit.value} --workspace="''${DAGSTER_WORKSPACE}"
+          '';
+        };
+      };
+      env = {
+        DAGSTER_HOME = config.env.DAGSTER_HOME_PG;
+        DAGSTER_WORKSPACE = config.env.DAGSTER_WORKSPACE_PG;
+      };
     };
-    # Todo
-    #  - [ ] PostgreSQL does not work yet
-#     # `devenv --profile postgresql up openstudiolandscapes-openrv-builder`
-#     # `devenv --profile postgresql processes down`
-#     postgresql.module = { config, pkgs, ... }: {
-#       packages = [ pkgs.libpq ];
-#       # is this referring to the services dict defined in this file?
-#       services.postgres = {
-#         enable = true;
-# #        package = pkgs.postgresql_17;
-# #        createDatabase = true;
-# ##        # TBD: hbaConf = builtins.readFile ./my-custom/directory/to/pg_hba.conf;
-# ##        initdbArgs = [
-# ##          "--locale=C"
-# ##          "--encoding=UTF8"
-# ##        ];
-# ##        # PGHOST
-# ##        listen_addresses = "localhost";
-# ##        port = 5432;
-# #        initialDatabases = [
-# #          {
-# #            "name" = "postgres";
-# #            "user" = "postgres";
-# #            "pass" = "mysecretpassword";
-# #          }
-# #        ];
-#       };
-#       env = {
-#         DAGSTER_HOME = "${config.devenv.root}/.dagster_home_postgres";
-#         DAGSTER_WORKSPACE = "${config.devenv.root}/.dagster_home_postgres/workspace.yaml";
-#         # DB_HOST = config.env.PGHOST;
-#       };
-#     };
+
+    # `devenv --profile db-postgres-profile up`
+    db-postgres-profile.module = {
+      services.postgres = {
+        enable = true;
+        createDatabase = false;  # Create a database named like current user on startup
+        initialDatabases = [
+          {
+            "name" = config.env.POSTGRES_DB;
+            "user" = config.env.POSTGRES_USER;
+            "pass" = config.env.POSTGRES_PASSWORD;
+            # psycopg.errors.InsufficientPrivilege: permission denied for schema public
+            # sqlalchemy.exc.ProgrammingError: (psycopg.errors.InsufficientPrivilege) permission denied for schema public
+    #        initialSQL = ''
+    #          CREATE SCHEMA public;
+    #          GRANT USAGE ON SCHEMA public TO postgres;
+    #          GRANT CREATE ON SCHEMA public TO postgres;
+    #          GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres;
+    #        '';
+          }
+        ];
+        package = pkgs.postgresql_17;
+        listen_addresses = "*";
+        port = 2345;
+        # port = 7654;
+        initialScript = ''
+          ALTER ROLE postgres WITH LOGIN;
+          CREATE SCHEMA public;
+          GRANT USAGE ON SCHEMA public TO postgres;
+          GRANT CREATE ON SCHEMA public TO postgres;
+          GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres;
+        '';
+      };
+      env = {
+        POSTGRES_USER = config.env.POSTGRES_USER;
+        POSTGRES_PASSWORD = config.env.POSTGRES_PASSWORD;
+        POSTGRES_DB = config.env.POSTGRES_DB;
+      };
+    };
+
+#    # `devenv --profile postgres-fullstack up`
+#    postgres-fullstack = {
+#      extends = [ "dagster-postgres-profile" "db-postgres-profile" ];
+#    };
+
+    # `devenv --profile openstudiolandscapes up`
+    openstudiolandscapes = {
+      extends = [ "dagster-postgres-profile" "db-postgres-profile" ];
+    };
+
   };
 }
+
+# Todo
+#  - [x] make sure that pg port used is reflected
+#        dagster.yaml
