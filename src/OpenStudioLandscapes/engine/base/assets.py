@@ -157,6 +157,47 @@ def write_dockerfile(
 
         {apt_install_str_base}
         
+        # Install nix package manager
+        # RUN curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --no-daemon
+        RUN curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
+        # stderr: #12 18.50 Nix won't work in active shell sessions until you restart them.
+        # stderr: #12 18.50 I don't support your init system yet; you may want to add nix-daemon manually.
+        # RUN nix --version
+        #
+        # Alternatives:
+        # - https://joaothallis.com/posts/getting-started-with-nix-on-non-nixos/
+        #
+        # $ curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --help
+        # Note: a multi-user installation is possible. See https://nix.dev/manual/nix/stable/installation/installing-binary.html#multi-user-installation
+        # Nix Installer [--daemon|--no-daemon] [--daemon-user-count INT] [--yes] [--no-channel-add] [--no-modify-profile] [--nix-extra-conf-file FILE]
+        # Choose installation method.
+        # 
+        #  --daemon:    Installs and configures a background daemon that manages the store,
+        #               providing multi-user support and better isolation for local builds.
+        #               Both for security and reproducibility, this method is recommended if
+        #               supported on your platform.
+        #               See https://nix.dev/manual/nix/stable/installation/installing-binary.html#multi-user-installation
+        # 
+        #  --no-daemon: Simple, single-user installation that does not require root and is
+        #               trivial to uninstall.
+        #               (default)
+        # 
+        #  --yes:               Run the script non-interactively, accepting all prompts.
+        # 
+        #  --no-channel-add:    Don't add any channels. nixpkgs-unstable is installed by default.
+        # 
+        #  --no-modify-profile: Don't modify the user profile to automatically load nix.
+        # 
+        #  --daemon-user-count: Number of build users to create. Defaults to 32.
+        # 
+        #  --nix-extra-conf-file: Path to nix.conf to prepend when installing /etc/nix/nix.conf
+        # 
+        #  --tarball-url-prefix URL: Base URL to download the Nix tarball from.
+        # enable experimental features globally
+        # - nix-command
+        # - flakes
+        RUN echo 'experimental-features = nix-command flakes' >> /etc/nix/nix.conf
+        
         ################################################################################
         # Multi Stage: Stage 2
         FROM base AS build_python
