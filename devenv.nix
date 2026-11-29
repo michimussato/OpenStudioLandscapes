@@ -101,28 +101,38 @@
     json = {};
   };
 
-  # .dagster_home_mysql/dagster.yaml
-  files.".dagster_home/.mysql/dagster.yaml" = {
-    copyMode = "seed";
-    yaml = {
-      auto_materialize = {
-        enabled = true;
-        use_sensors = false;
-      };
-      concurrency = {
-        default_op_concurrency_limit = 1;
-      };
-      run_queue = {
-        block_op_concurrency_limited_runs = {
-          enabled = true;
-        };
-        max_concurrent_runs = 1;
-      };
-      telemetry = {
-        enabled = false;
-      };
-    };
-  };
+#  # .devenv_test/dagster_home/mysql/dagster.yaml
+#  files."./devenv_test/dagster_home/mysql/dagster.yaml" = {
+#    copyMode = "symlink";
+#    yaml = {
+#      auto_materialize = {
+#        enabled = true;
+#        use_sensors = false;
+#      };
+#      concurrency = {
+#        default_op_concurrency_limit = 1;
+#      };
+#      run_queue = {
+#        block_op_concurrency_limited_runs = {
+#          enabled = true;
+#        };
+#        max_concurrent_runs = 1;
+#      };
+#      telemetry = {
+#        enabled = false;
+#      };
+#    };
+#  };
+
+#  # ./devenv_test/.gitignore
+#  # - won't work as a symlink
+#  files."./devenv_test/.gitignore" = {
+#    copyMode = "symlink";
+#    text = ''
+#      *
+#      workspace.yaml
+#    '';
+#  };
 
 #  # .dagster_home_mysql/workspace.yaml
 #  files.".dagster_home/workspace.yaml" = {
@@ -140,7 +150,7 @@
 #  };
 
   # .dagster_home_postgres/dagster.yaml
-  files.".dagster_home/.postgres/dagster.yaml" = {
+  files."./devenv_test/dagster_home/postgres/dagster.yaml" = {
     copyMode = "symlink";
     yaml = {
       auto_materialize = {
