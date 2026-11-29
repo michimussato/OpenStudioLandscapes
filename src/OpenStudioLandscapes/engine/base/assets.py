@@ -126,6 +126,24 @@ def write_dockerfile(
 
         ENV LC_ALL=C.UTF-8
         ENV LANG=C.UTF-8
+        
+        # bullseye is end of life
+        # - Err:1 http://deb.debian.org/debian-security
+        #     404  Not Found [IP: 146.75.118.132 80]
+        # https://www.tecmint.com/fix-apt-get-404-errors-debian/
+        # - If your Debian version is still supported but you’re getting 404 errors (mirror issues)
+        # - Didn't work for me
+        # 
+        # https://unix.stackexchange.com/a/743865
+        # - Worked for me
+        RUN echo 'deb http://archive.debian.org/debian bullseye main\\n' >> /etc/apt/sources.list
+        RUN echo 'deb http://archive.debian.org/debian-security bullseye-security main\\n' >> /etc/apt/sources.list
+        RUN echo 'deb http://archive.debian.org/debian bullseye-updates main\\n' >> /etc/apt/sources.list
+        
+        # Todo
+        #  - [ ] Check if this is really needed
+        RUN echo 'Acquire::Check-Valid-Until "false";\\n' >> /etc/apt/apt.conf.d/99allow-unauthenticated
+        RUN cat /etc/apt/apt.conf.d/99allow-unauthenticated
 
         SHELL ["/bin/bash", "-c"]
 
