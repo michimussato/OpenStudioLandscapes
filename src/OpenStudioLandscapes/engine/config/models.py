@@ -805,7 +805,14 @@ class FeatureBaseModel(BaseConfig):
 
     # This does not raise errors because each Feature subclasses this class.
     local_bind_volumes: List[str] = Field(
-        default_factory=list,
+        default_factory=[
+            "/run/opengl-driver:/run/opengl-driver:ro",
+            "/run/opengl-driver-32:/run/opengl-driver-32:ro",
+            # Todo
+            #  - [ ] externalize nix store?
+            #        "/data/local/nix-store:/nix/store:rw",
+            #        - https://discourse.nixos.org/t/nixos-rebuild-using-nix-var-nix-builds-instead-of-tmp-for-intermediate-build-outputs/70607
+        ],
         description="Here you can define Feature specific, arbitrary, absolute bind volume mappings.",
     )
 
