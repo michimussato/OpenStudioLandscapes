@@ -838,6 +838,17 @@ def main(args):
             )
 
             cmd_install = f"pip install --editable {d.as_posix()}"
+            # Todo:
+            #  - [ ] We probably have an issue when installing a parent Feature before its child
+            #        Ex: Installing OpenStudioLandscapes-Deadline-10-2 in editable mode and then
+            #        OpenStudioLandscapes-Deadline-10-2-Worker in editable mode also, will re-install
+            #        OpenStudioLandscapes-Deadline-10-2 from the GitHub repository directly (because
+            #        its mentioned as a dependency in pyproject.toml). This is equivalent to
+            #        installing OpenStudioLandscapes-Deadline-10-2 in NON-EDITABLE mode.
+            #        => Order matters here! And this needs to be addressed most likely.
+            #        A quick fix to "re-sync" the packages is
+            #        - openstudiolandscapes update
+            #        - openstudiolandscapes install-features (--force maybe?)
 
             if args.force_reinstall:
                 cmd_install += " --force-reinstall"
