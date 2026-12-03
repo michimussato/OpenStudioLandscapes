@@ -627,9 +627,7 @@ class ConfigEngine(BaseConfig):
             "xz-utils",
             # xvfb
             # - won't be needed in a nix based environment
-            #   however, mesa-utils will be necessary
             "xvfb",
-            "mesa-utils",
             "xauth",
         ],
         frozen=True,
