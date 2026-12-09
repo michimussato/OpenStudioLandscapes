@@ -99,6 +99,15 @@ def write_dockerfile(
     # - https://askubuntu.com/a/445496
     # - https://hub.docker.com/_/debian
 
+    # Todo
+    #  - [ ] Debian provides FFMPEG v4, which is very old.
+    #        Find install more up to date FFMPEG:
+    #        - via nix run
+    #        - install/alt_install onto system
+    #          - https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases
+    #            - compile from source
+    #            - install binaries
+
     # @formatter:off
     docker_file_str = textwrap.dedent("""\
         # {auto_generated}
@@ -164,6 +173,19 @@ def write_dockerfile(
         # - flakes
         # this must be added AFTER nix installation
         RUN echo 'experimental-features = nix-command flakes' >> /etc/nix/nix.conf
+        # Todo:
+        #  - [ ] Can we add garbage collect here as well?
+        #        
+        # nix = {
+        #   # GC
+        #   gc = {
+        #     automatic = true;
+        #     # https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html?__goaway_challenge=meta-refresh&__goaway_id=7a61f9b5f162cd8d7bc631c2593fcbad&__goaway_referer=https%3A%2F%2Fsearch.nixos.org%2F
+        #     dates = "daily";
+        #     options = "--delete-older-than 1d";
+        #     persistent = true;
+        #   };
+        # };
         
         ################################################################################
         # Multi Stage: Stage 2
