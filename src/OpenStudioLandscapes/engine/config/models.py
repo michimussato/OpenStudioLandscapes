@@ -616,18 +616,18 @@ class ConfigEngine(BaseConfig):
             "curl",
             # "less",
             "wget",
-            "ffmpeg",
-            "libegl1",
-            "libsm6",
-            "libglu1-mesa",
-            "libxss1",
+            "ffmpeg",  # Todo: system version is very old (v4). Install binaries or from source.
+            "libegl1",  # Todo: probably obsolete
+            "libsm6",  # Todo: probably obsolete
+            "libglu1-mesa",  # Todo: probably obsolete
+            "libxss1",  # Todo: probably obsolete
             "sudo",
             "neovim",
             # Untar xz files
             "xz-utils",
             # xvfb
             # - won't be needed in a nix based environment
-            "xvfb",
+            "xvfb",  # Todo: probably obsolete
             "xauth",
         ],
         frozen=True,
