@@ -59,6 +59,9 @@ docker image prune --all --force
 docker container prune --force
 ```
 
+Can we do auto prune? Something like [this](https://search.nixos.org/options?channel=26.05&query=virtualisation.docker&type=options#show=option%253Avirtualisation.docker.autoPrune.enable)?
+- Not Docker built in. Via `systemd`, `cron` etc.
+
 ### `/var/lib/docker` and `/var/lib/containerd`
 
 ```shell
