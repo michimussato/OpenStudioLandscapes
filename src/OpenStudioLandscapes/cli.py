@@ -439,6 +439,7 @@ def parse_args(args):
         #                 "because `--keepalive` was supplied.")
         #     LOGGER.debug(f"Effective {sys.argv = }")
 
+        # There is also parse_known_args()
         parsed = parser.parse_args(args)
         LOGGER.debug(f"Args {parsed = }")
     except SystemExit as e:  # argparse raises SystemExit on error
@@ -744,12 +745,13 @@ def checks(args):
 
 
 def main(args):
-    args = parse_args(args)
-    setup_logging(args.verbosity)
+    #
+    parsed_args = parse_args(args)
+    setup_logging(parsed_args.verbosity)
     LOGGER.info(f"Launching OpenStudioLandscapes...")
 
     if any(
-        sc == args.sub_command
+        sc == parsed_args.sub_command
         for sc in [
             "clone-feature",
             "install-features",
@@ -759,14 +761,14 @@ def main(args):
         # Saves us some time.
         # Todo
         #  - [ ] Maybe we can skip more checks here.
-        args.skip_update_check = True
+        parsed_args.skip_update_check = True
         LOGGER.debug(
-            f"`args.skip_update_check` overridden: {args.skip_update_check = }"
+            f"`parsed_args.skip_update_check` overridden: {parsed_args.skip_update_check = }"
         )
 
-    checks(args)
+    checks(parsed_args)
 
-    if any(sc == args.sub_command for sc in ["update"]):
+    if any(sc == parsed_args.sub_command for sc in ["update"]):
 
         repos = {
             "engine": None,
@@ -818,10 +820,10 @@ def main(args):
         # repo.git.pull()
         return
 
-    elif any(sc == args.sub_command for sc in ["install-features"]):
+    elif any(sc == parsed_args.sub_command for sc in ["install-features"]):
 
         LOGGER.critical("Installing OpenStudioLandscapes Features...")
-        LOGGER.critical(f"Force re-install: {args.force_reinstall}")
+        LOGGER.critical(f"Force re-install: {parsed_args.force_reinstall}")
         repo = git.Repo(".")
         LOGGER.debug(f"{repo = }")
         LOGGER.debug(f"{repo.working_dir = }")
@@ -850,7 +852,7 @@ def main(args):
             #        - openstudiolandscapes update
             #        - openstudiolandscapes install-features (--force maybe?)
 
-            if args.force_reinstall:
+            if parsed_args.force_reinstall:
                 cmd_install += " --force-reinstall"
 
             result = subprocess.call(cmd_install, shell=True)
@@ -861,7 +863,7 @@ def main(args):
 
         return
 
-    elif any(sc == args.sub_command for sc in ["switch-branch"]):
+    elif any(sc == parsed_args.sub_command for sc in ["switch-branch"]):
 
         repos = {
             "engine": None,
@@ -881,7 +883,7 @@ def main(args):
             status = git_cmd.status()
             LOGGER.critical(status)
         else:
-            result = git_cmd.checkout(args.branch)
+            result = git_cmd.checkout(parsed_args.branch)
             LOGGER.info(f"Checkout: {result}")
 
         for d in pathlib.Path(repo.working_tree_dir).joinpath(".features").iterdir():
@@ -905,17 +907,17 @@ def main(args):
                 status_feature = git_cmd_feature.status()
                 LOGGER.critical(status_feature)
             else:
-                result_feature = git_cmd_feature.checkout(args.branch)
+                result_feature = git_cmd_feature.checkout(parsed_args.branch)
                 LOGGER.info(f"Changes: {result_feature}")
         # repo.git.pull()
         return
 
-    elif any(sc == args.sub_command for sc in ["clone-feature"]):
+    elif any(sc == parsed_args.sub_command for sc in ["clone-feature"]):
         # Todo
         #  - [x] rename install-feature to clone-feature, cause that's essentially what it is
         #  - [ ] for dependent Features, make sure to also install the parent (i.e. for Workers)
         repo_engine = git.Repo(".")
-        repo_name = args.repo.split("/")[-1].replace(".git", "")
+        repo_name = parsed_args.repo.split("/")[-1].replace(".git", "")
 
         repo_dir = pathlib.Path(repo_engine.working_dir).joinpath(
             ".features", repo_name
@@ -936,7 +938,7 @@ def main(args):
             LOGGER.debug(f"Fetch: {fetch}")
             status = git_cmd.status()
             LOGGER.debug(f"Status: {status}")
-            # if args.auto_update:
+            # if parsed_args.auto_update:
             if dirty:
                 LOGGER.critical("Repo is dirty, auto-update skipped.")
             else:
@@ -951,7 +953,7 @@ def main(args):
             # Clone if not cloned yet
             try:
                 repo = git.Repo().clone_from(
-                    url=args.repo,
+                    url=parsed_args.repo,
                     to_path=pathlib.Path(repo_engine.working_dir).joinpath(
                         ".features", repo_name
                     ),
@@ -970,14 +972,14 @@ def main(args):
             f"\t`{install_cmd}`\n"
             f"\tIn Dagster: 'Reload definitions`.\n"
             f"\tThis will create:\n"
-            f"\t- '{args.config_store.joinpath(repo_name)}/config.yml'\n"
+            f"\t- '{parsed_args.config_store.joinpath(repo_name)}/config.yml'\n"
             f"\tEdit this file according to your needs and\n"
             f"\tsee https://github.com/michimussato/{repo_name}#default-configuration for more information.\n"
         )
 
-        if args.install:
+        if parsed_args.install:
 
-            # if args.force_reinstall:
+            # if parsed_args.force_reinstall:
             #     pip_cmd += " --force-reinstall"
 
             LOGGER.info(f"Installing Feature...")
@@ -1013,7 +1015,7 @@ def main(args):
 
         return
 
-    run_openstudiolandscapes(args)
+    run_openstudiolandscapes(parsed_args)
 
 
 # https://stackoverflow.com/a/1112350/2207196
