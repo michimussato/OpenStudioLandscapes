@@ -3,10 +3,11 @@
 # THIS IS A CONCEPT
 # Todo:
 #  - [ ] Python implementation
+#  - [ ] what happens if BASE_BRANCH does not exist?
 
 # Be sure to be on the feature branch (not main)
 # Example
-# ISSUE="https://github.com/michimussato/OpenStudioLandscapes/issues/34" bash ./utils/create_batch_pr.sh
+# BASE_BRANCH="branch-to-compare-against" ISSUE="https://github.com/michimussato/OpenStudioLandscapes/issues/34" bash ./utils/create_batch_pr.sh
 
 
 # Known Issues:
@@ -73,32 +74,49 @@ function create_pr() {
   #   Web URL of the created PR
   working_directory="${1}"
   body_string="${2}"
+  base_branch="${BASE_BRANCH:=main}"
 #  args="${*}"
   # or pure CLI
   # formatting:
   #  https://cli.github.com/manual/gh_help_formatting
   pushd "${working_directory}" || exit 1
-  RESULT=$(gh pr create \
-      --head="${CURRENT_BRANCH}" \
-      --base="main" \
-      --title="${CURRENT_BRANCH//${SUBSTITUTE_FROM}/${SUBSTITUTE_TO}}" \
-      --assignee="@me" \
-      --draft \
-      --body="${body_string}" \
-      --dry-run \
-#      ${args}
-#      --body-file="${BODY_FILE}" \
-  #    --template="${TEMPLATE}" \
-  )
+  # 1 Get open PR URL if there is one
+  # 2 Create PR if there is a diff between branches
+  # 3 return `NO_PR_CREATED` if none is applicable
+  RESULT=$(gh pr view "${CURRENT_BRANCH}" --json url --jq .url) \
+    || RESULT=$(gh pr create \
+        --head="${CURRENT_BRANCH}" \
+        --base="${base_branch}" \
+        --title="${CURRENT_BRANCH//${SUBSTITUTE_FROM}/${SUBSTITUTE_TO}}" \
+        --assignee="@me" \
+        --draft \
+        --body="${body_string}" \
+        --dry-run \
+  #      ${args}
+  #      --body-file="${BODY_FILE}" \
+    #    --template="${TEMPLATE}" \
+    ) \
+    || RESULT='`NO_PR_CREATED`'
+
+  # Return string "REPO_LINK | PR"
+  _repo_name="$(basename $(git rev-parse --show-toplevel))"
+  echo "[https://github.com/michimussato/${_repo_name}](${_repo_name}) | ${RESULT}"
 
   popd || exit 1
-
-  echo "${RESULT}"
 }
 
 
 function iterate_features() {
-  pushd ~/git/repos/OpenStudioLandscapes || exit 1
+  working_directory="${1}"
+
+  echo ${working_directory}
+
+  pushd ${working_directory} || exit 1
+  if [[ ! -d ./.features ]]; then
+    echo "No .features dir found in current working directory. Exitting."
+    popd || exit 1 && exit 1
+  fi
+
   for d in ./.features/*
   do
     echo "repo = $(realpath $(pwd)/${d})"
@@ -117,7 +135,7 @@ function iterate_features() {
 }
 
 
-iterate_features
+iterate_features $(pwd)
 #pull_requests=$(iterate_features)
 
 md=$(echo -e "Implements [${ISSUE}](${ISSUE})")
@@ -127,13 +145,12 @@ md+="\n"
 md+="Current Work in Progress:\n"
 md+="\n"
 #  md+="| Repository | PR Created | PR Status | Link |\n"
-md+="| PR Created | Link |\n"
-md+="| ---------- | ---- |\n"
+md+="| PR Created | Repo | Link |\n"
+md+="| ---------- | ---- | ---- |\n"
 
 for PR in "${PULL_REQUESTS[@]}"
 do
-#  echo "PR = ${PR}"
-  if [ "${PR}" == "" ]; then
+  if [[ "${PR}" == *' | `NO_PR_CREATED`' ]]; then
     md+="| &#x2610; | ${PR} |\n"
   else
     md+="| &#x2611; | ${PR} |\n"

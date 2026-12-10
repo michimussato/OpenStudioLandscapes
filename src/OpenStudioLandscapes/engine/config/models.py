@@ -440,7 +440,10 @@ class DockerConfigModel(BaseConfig):
     )
     docker_registry_config: DockerRegistryConfig = Field()
     docker_pull_policy: DockerPullPolicy = Field(
-        default=DockerPullPolicy.always,
+        # Need to set the default to missing, otherwise Docker
+        # will try to pull openstudiolandscapes images from Docker Hub
+        # Error response from daemon: pull access denied for openstudiolandscapes_opencue_build_docker_image_rest_gateway, repository does not exist or may require 'docker login'
+        default=DockerPullPolicy.missing,
         examples=[i.name for i in DockerPullPolicy],
         description="Run `docker` commands with the `--pull=<POLICY>` option.",
     )
@@ -613,17 +616,18 @@ class ConfigEngine(BaseConfig):
             "curl",
             # "less",
             "wget",
-            "ffmpeg",
-            "libegl1",
-            "libsm6",
-            "libglu1-mesa",
-            "libxss1",
+            "ffmpeg",  # Todo: system version is very old (v4). Install binaries or from source.
+            "libegl1",  # Todo: probably obsolete
+            "libsm6",  # Todo: probably obsolete
+            "libglu1-mesa",  # Todo: probably obsolete
+            "libxss1",  # Todo: probably obsolete
             "sudo",
             "neovim",
-            # Untar xz file
+            # Untar xz files
             "xz-utils",
             # xvfb
-            "xvfb",
+            # - won't be needed in a nix based environment
+            "xvfb",  # Todo: probably obsolete
             "xauth",
         ],
         frozen=True,
@@ -801,7 +805,14 @@ class FeatureBaseModel(BaseConfig):
 
     # This does not raise errors because each Feature subclasses this class.
     local_bind_volumes: List[str] = Field(
-        default_factory=list,
+        default_factory=[
+            "/run/opengl-driver:/run/opengl-driver:ro",
+            "/run/opengl-driver-32:/run/opengl-driver-32:ro",
+            # Todo
+            #  - [ ] externalize nix store?
+            #        "/data/local/nix-store:/nix/store:rw",
+            #        - https://discourse.nixos.org/t/nixos-rebuild-using-nix-var-nix-builds-instead-of-tmp-for-intermediate-build-outputs/70607
+        ],
         description="Here you can define Feature specific, arbitrary, absolute bind volume mappings.",
     )
 

@@ -99,6 +99,15 @@ def write_dockerfile(
     # - https://askubuntu.com/a/445496
     # - https://hub.docker.com/_/debian
 
+    # Todo
+    #  - [ ] Debian provides FFMPEG v4, which is very old.
+    #        Find install more up to date FFMPEG:
+    #        - via nix run
+    #        - install/alt_install onto system
+    #          - https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases
+    #            - compile from source
+    #            - install binaries
+
     # @formatter:off
     docker_file_str = textwrap.dedent("""\
         # {auto_generated}
@@ -136,15 +145,10 @@ def write_dockerfile(
         # 
         # https://unix.stackexchange.com/a/743865
         # - Worked for me
-        RUN echo 'deb http://archive.debian.org/debian bullseye main\\n' >> /etc/apt/sources.list
-        RUN echo 'deb http://archive.debian.org/debian-security bullseye-security main\\n' >> /etc/apt/sources.list
-        RUN echo 'deb http://archive.debian.org/debian bullseye-updates main\\n' >> /etc/apt/sources.list
+        RUN echo 'deb http://archive.debian.org/debian bullseye main' >> /etc/apt/sources.list
+        RUN echo 'deb http://archive.debian.org/debian-security bullseye-security main' >> /etc/apt/sources.list
+        RUN echo 'deb http://archive.debian.org/debian bullseye-updates main' >> /etc/apt/sources.list
         
-        # Todo
-        #  - [ ] Check if this is really needed
-        RUN echo 'Acquire::Check-Valid-Until "false";\\n' >> /etc/apt/apt.conf.d/99allow-unauthenticated
-        RUN cat /etc/apt/apt.conf.d/99allow-unauthenticated
-
         SHELL ["/bin/bash", "-c"]
 
         # This would reduce storage
@@ -156,6 +160,32 @@ def write_dockerfile(
             && apt-get autoclean
 
         {apt_install_str_base}
+        
+        # Install nix package manager
+        # - --no-daemon is not an option: warning: installing Nix as root is not supported by this script!
+        RUN curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
+        # stderr: #12 18.50 Nix won't work in active shell sessions until you restart them.
+        # stderr: #12 18.50 I don't support your init system yet; you may want to add nix-daemon manually.
+        # RUN nix --version
+        #
+        # enable experimental features globally
+        # - nix-command
+        # - flakes
+        # this must be added AFTER nix installation
+        RUN echo 'experimental-features = nix-command flakes' >> /etc/nix/nix.conf
+        # Todo:
+        #  - [ ] Can we add garbage collect here as well?
+        #        
+        # nix = {
+        #   # GC
+        #   gc = {
+        #     automatic = true;
+        #     # https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html?__goaway_challenge=meta-refresh&__goaway_id=7a61f9b5f162cd8d7bc631c2593fcbad&__goaway_referer=https%3A%2F%2Fsearch.nixos.org%2F
+        #     dates = "daily";
+        #     options = "--delete-older-than 1d";
+        #     persistent = true;
+        #   };
+        # };
         
         ################################################################################
         # Multi Stage: Stage 2

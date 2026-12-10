@@ -109,3 +109,6 @@ docker/.volumes/dagster/dagster-home/*
 
 docker/.volumes/postgres-dagster/*
 !docker/.volumes/postgres-dagster/.gitkeep
+
+.devenv
+devenv_test
