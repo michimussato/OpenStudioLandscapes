@@ -45,21 +45,22 @@ def simple_factory_newt(
             
             ---
             
-            `newt` (deprecated, replaced by `pangolin-cli`) is the Pangolin tunnel service. It is the core component to
+            `newt` is being phased out in favor of `pangolin-cli`.
+            `pangolin-cli` is the Pangolin tunnel service. It is the core component to
             make containerized Features publicly (securely) accessible on the web. 
-            It is irrelevant whether Pangolin and `newt` are running on the same
-            physical network or not - `newt` tunnels connect _over the web_ to the
+            It is irrelevant whether Pangolin and `pangolin-cli` are running on the same
+            physical network or not - `pangolin-cli` tunnels connect _over the web_ to the
             Pangolin instance while Pangolin controls access and permissions to 
             [Sites](https://docs.pangolin.net/manage/sites/install-site) and 
             [Resources](https://docs.pangolin.net/manage/resources/understanding-resources).
             
-            - [Source](https://github.com/fosrl/newt)
+            - [Source](https://github.com/fosrl/cli)
             
-            `newt` service connects to Pangolin Site
+            `pangolin-cli` service connects to Pangolin Site
             - [Pangolin Site](https://docs.pangolin.net/manage/sites/install-site)
             
             When you create a new Site in Pangolin and you choose
-            _Newt Tunnel (Recommended)_ as __Tunnel Type__ and pick 
+            _Pangolin Site (Recommended)_ as __Type__ and pick 
             _Docker_ with _Docker Compose_ method for __Operating System__,
             you'll be provided with the following environment variables:
             - `PANGOLIN_ENDPOINT`
@@ -90,7 +91,6 @@ def simple_factory_newt(
             env: Dict = CONFIG.env
             landscape_id: str = env.get("LANDSCAPE", "default")
 
-            # seems like Pangolin changed from newt to pangolin-cli
             pangolin_cli_service = f"pangolin-cli-{compose_scope}"
             pangolin_cli_image = "docker.io/fosrl/pangolin-cli:latest"
 
