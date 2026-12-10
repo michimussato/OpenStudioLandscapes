@@ -6,7 +6,7 @@
 
 # Be sure to be on the feature branch (not main)
 # Example
-# ISSUE="https://github.com/michimussato/OpenStudioLandscapes/issues/34" bash ./utils/create_batch_pr.sh
+# BASE_BRANCH="branch-to-compare-against" ISSUE="https://github.com/michimussato/OpenStudioLandscapes/issues/34" bash ./utils/create_batch_pr.sh
 
 
 # Known Issues:
@@ -73,6 +73,7 @@ function create_pr() {
   #   Web URL of the created PR
   working_directory="${1}"
   body_string="${2}"
+  base_branch="${BASE_BRANCH:=main}"
 #  args="${*}"
   # or pure CLI
   # formatting:
@@ -80,7 +81,7 @@ function create_pr() {
   pushd "${working_directory}" || exit 1
   RESULT=$(gh pr create \
       --head="${CURRENT_BRANCH}" \
-      --base="main" \
+      --base="${base_branch}" \
       --title="${CURRENT_BRANCH//${SUBSTITUTE_FROM}/${SUBSTITUTE_TO}}" \
       --assignee="@me" \
       --draft \
