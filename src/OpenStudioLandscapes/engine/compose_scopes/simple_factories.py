@@ -107,13 +107,12 @@ def simple_factory_newt(
                     "TZ": CONFIG.config_engine.tz,
                     "PANGOLIN_ENDPOINT": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__PANGOLIN_ENDPOINT}"
                     % compose_scope.upper(),
-                    "SITE_ID": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_ID}"
+                    "SITE_ID": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__SITE_ID}"
                     % compose_scope.upper(),
-                    "SITE_SECRET": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_SECRET}"
+                    "SITE_SECRET": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__SITE_SECRET}"
                     % compose_scope.upper(),
                     "DISABLE_CLIENTS": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE_%s__ACCEPT_CLIENTS:-true}"
                     % compose_scope.upper(),
-                    # "ACCEPT_CLIENTS": True,
                     "DOCKER_SOCKET": "/var/run/docker.sock",
                     **CONFIG.config_engine.global_environment_variables,
                 },
@@ -138,13 +137,13 @@ def simple_factory_newt(
             #     unique_suffix=_unique_suffix,
             # )
 
-            unique_newt_service = f"newt_service.{_unique_suffix}"
-            unique_newt_network = f"newt_network.{_unique_suffix}"
+            unique_pangolin_cli_service = f"pangolin_cli_service.{_unique_suffix}"
+            unique_pangolin_cli_network = f"pangolin_cli_network.{_unique_suffix}"
 
             networks = {
                 "networks": {
-                    unique_newt_network: {
-                        "name": unique_newt_network,
+                    unique_pangolin_cli_network: {
+                        "name": unique_pangolin_cli_network,
                         "driver": DockerComposeNetworkMode.BRIDGE,
                     },
                 }
@@ -157,7 +156,7 @@ def simple_factory_newt(
 
             service = {
                 "services": {
-                    newt_service: service_dict,
+                    pangolin_cli_service: service_dict,
                 },
                 **networks,
             }
