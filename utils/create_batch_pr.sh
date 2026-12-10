@@ -3,10 +3,11 @@
 # THIS IS A CONCEPT
 # Todo:
 #  - [ ] Python implementation
+#  - [ ] what happens if BASE_BRANCH does not exist?
 
 # Be sure to be on the feature branch (not main)
 # Example
-# ISSUE="https://github.com/michimussato/OpenStudioLandscapes/issues/34" bash ./utils/create_batch_pr.sh
+# BASE_BRANCH="branch-to-compare-against" ISSUE="https://github.com/michimussato/OpenStudioLandscapes/issues/34" bash ./utils/create_batch_pr.sh
 
 
 # Known Issues:
@@ -73,6 +74,7 @@ function create_pr() {
   #   Web URL of the created PR
   working_directory="${1}"
   body_string="${2}"
+  base_branch="${BASE_BRANCH:=main}"
 #  args="${*}"
   # or pure CLI
   # formatting:
@@ -80,7 +82,7 @@ function create_pr() {
   pushd "${working_directory}" || exit 1
   RESULT=$(gh pr create \
       --head="${CURRENT_BRANCH}" \
-      --base="main" \
+      --base="${base_branch}" \
       --title="${CURRENT_BRANCH//${SUBSTITUTE_FROM}/${SUBSTITUTE_TO}}" \
       --assignee="@me" \
       --draft \
@@ -98,7 +100,16 @@ function create_pr() {
 
 
 function iterate_features() {
-  pushd ~/git/repos/OpenStudioLandscapes || exit 1
+  working_directory="${1}"
+
+  echo ${working_directory}
+
+  pushd ${working_directory} || exit 1
+  if [[ ! -d ./.features ]]; then
+    echo "No .features dir found in current working directory. Exitting."
+    popd || exit 1 && exit 1
+  fi
+
   for d in ./.features/*
   do
     echo "repo = $(realpath $(pwd)/${d})"
@@ -117,7 +128,7 @@ function iterate_features() {
 }
 
 
-iterate_features
+iterate_features $(pwd)
 #pull_requests=$(iterate_features)
 
 md=$(echo -e "Implements [${ISSUE}](${ISSUE})")
