@@ -461,6 +461,10 @@ class DockerConfigModel(BaseConfig):
 
 class RezConfigModel(BaseConfig):
 
+    rez_enable: bool = Field(
+        default=False,
+    )
+
     rez_version: str = Field(
         default="3.3.0",
     )
