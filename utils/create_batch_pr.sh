@@ -85,7 +85,7 @@ function create_pr() {
       --assignee="@me" \
       --draft \
       --body="${body_string}" \
-      --dry-run \
+#      --dry-run \
 #      ${args}
 #      --body-file="${BODY_FILE}" \
   #    --template="${TEMPLATE}" \
@@ -98,7 +98,16 @@ function create_pr() {
 
 
 function iterate_features() {
-  pushd ~/git/repos/OpenStudioLandscapes || exit 1
+  working_directory="${1}"
+
+  echo ${working_directory}
+
+  pushd ${working_directory} || exit 1
+  if [[ ! -d ./.features ]]; then
+    echo "No .features dir found in current working directory. Exitting."
+    popd || exit 1 && exit 1
+  fi
+
   for d in ./.features/*
   do
     echo "repo = $(realpath $(pwd)/${d})"
@@ -117,7 +126,7 @@ function iterate_features() {
 }
 
 
-iterate_features
+iterate_features $(pwd)
 #pull_requests=$(iterate_features)
 
 md=$(echo -e "Implements [${ISSUE}](${ISSUE})")
