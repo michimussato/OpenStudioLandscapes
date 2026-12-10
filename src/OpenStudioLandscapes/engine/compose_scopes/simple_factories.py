@@ -45,26 +45,27 @@ def simple_factory_newt(
             
             ---
             
-            `newt` is the Pangolin tunnel service. It is the core component to
+            `newt` is being phased out in favor of `pangolin-cli`.
+            `pangolin-cli` is the Pangolin tunnel service. It is the core component to
             make containerized Features publicly (securely) accessible on the web. 
-            It is irrelevant whether Pangolin and `newt` are running on the same
-            physical network or not - `newt` tunnels connect _over the web_ to the
+            It is irrelevant whether Pangolin and `pangolin-cli` are running on the same
+            physical network or not - `pangolin-cli` tunnels connect _over the web_ to the
             Pangolin instance while Pangolin controls access and permissions to 
             [Sites](https://docs.pangolin.net/manage/sites/install-site) and 
             [Resources](https://docs.pangolin.net/manage/resources/understanding-resources).
             
-            - [Source](https://github.com/fosrl/newt)
+            - [Source](https://github.com/fosrl/cli)
             
-            `newt` service connects to Pangolin Site
+            `pangolin-cli` service connects to Pangolin Site
             - [Pangolin Site](https://docs.pangolin.net/manage/sites/install-site)
             
             When you create a new Site in Pangolin and you choose
-            _Newt Tunnel (Recommended)_ as __Tunnel Type__ and pick 
+            _Pangolin Site (Recommended)_ as __Type__ and pick 
             _Docker_ with _Docker Compose_ method for __Operating System__,
             you'll be provided with the following environment variables:
             - `PANGOLIN_ENDPOINT`
-            - `NEWT_ID`
-            - `NEWT_SECRET`
+            - `SITE_ID`
+            - `SITE_SECRET`
             
             This information is required for a Compose Scope to be able
             to connect to the Pangolin Site.
@@ -90,28 +91,28 @@ def simple_factory_newt(
             env: Dict = CONFIG.env
             landscape_id: str = env.get("LANDSCAPE", "default")
 
-            newt_service = f"newt-{compose_scope}"
+            pangolin_cli_service = f"pangolin-cli-{compose_scope}"
+            pangolin_cli_image = "docker.io/fosrl/pangolin-cli:latest"
 
             scrape_networks: Dict = kwargs.pop("scrape_networks")
 
             _unique_suffix = f"compose_scope-{compose_scope}.{landscape_id}"
 
             service_dict: DockerComposeServiceDefinition = {
-                "image": "docker.io/fosrl/newt",
-                "container_name": f"{newt_service}.{landscape_id}",
-                "hostname": f"${{HOSTNAME:-undefined}}-{newt_service}",
+                "image": pangolin_cli_image,
+                "container_name": f"{pangolin_cli_service}.{landscape_id}",
+                "hostname": f"${{HOSTNAME:-undefined}}-{pangolin_cli_service}",
                 "restart": DockerComposePolicies.RESTART_POLICY.ALWAYS,
                 "environment": {
                     "TZ": CONFIG.config_engine.tz,
                     "PANGOLIN_ENDPOINT": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__PANGOLIN_ENDPOINT}"
                     % compose_scope.upper(),
-                    "NEWT_ID": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_ID}"
+                    "SITE_ID": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__SITE_ID}"
                     % compose_scope.upper(),
-                    "NEWT_SECRET": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_SECRET}"
+                    "SITE_SECRET": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__SITE_SECRET}"
                     % compose_scope.upper(),
-                    "ACCEPT_CLIENTS": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE_%s__ACCEPT_CLIENTS:-false}"
+                    "DISABLE_CLIENTS": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE_%s__ACCEPT_CLIENTS:-true}"
                     % compose_scope.upper(),
-                    # "ACCEPT_CLIENTS": True,
                     "DOCKER_SOCKET": "/var/run/docker.sock",
                     **CONFIG.config_engine.global_environment_variables,
                 },
@@ -136,13 +137,13 @@ def simple_factory_newt(
             #     unique_suffix=_unique_suffix,
             # )
 
-            unique_newt_service = f"newt_service.{_unique_suffix}"
-            unique_newt_network = f"newt_network.{_unique_suffix}"
+            unique_pangolin_cli_service = f"pangolin_cli_service.{_unique_suffix}"
+            unique_pangolin_cli_network = f"pangolin_cli_network.{_unique_suffix}"
 
             networks = {
                 "networks": {
-                    unique_newt_network: {
-                        "name": unique_newt_network,
+                    unique_pangolin_cli_network: {
+                        "name": unique_pangolin_cli_network,
                         "driver": DockerComposeNetworkMode.BRIDGE,
                     },
                 }
@@ -155,7 +156,7 @@ def simple_factory_newt(
 
             service = {
                 "services": {
-                    newt_service: service_dict,
+                    pangolin_cli_service: service_dict,
                 },
                 **networks,
             }
