@@ -80,22 +80,29 @@ function create_pr() {
   # formatting:
   #  https://cli.github.com/manual/gh_help_formatting
   pushd "${working_directory}" || exit 1
-  RESULT=$(gh pr create \
-      --head="${CURRENT_BRANCH}" \
-      --base="${base_branch}" \
-      --title="${CURRENT_BRANCH//${SUBSTITUTE_FROM}/${SUBSTITUTE_TO}}" \
-      --assignee="@me" \
-      --draft \
-      --body="${body_string}" \
-      --dry-run \
-#      ${args}
-#      --body-file="${BODY_FILE}" \
-  #    --template="${TEMPLATE}" \
-  )
+  # 1 Get open PR URL if there is one
+  # 2 Create PR if there is a diff between branches
+  # 3 return `NO_PR_CREATED` if none is applicable
+  RESULT=$(gh pr view "${CURRENT_BRANCH}" --json url --jq .url) \
+    || RESULT=$(gh pr create \
+        --head="${CURRENT_BRANCH}" \
+        --base="${base_branch}" \
+        --title="${CURRENT_BRANCH//${SUBSTITUTE_FROM}/${SUBSTITUTE_TO}}" \
+        --assignee="@me" \
+        --draft \
+        --body="${body_string}" \
+        --dry-run \
+  #      ${args}
+  #      --body-file="${BODY_FILE}" \
+    #    --template="${TEMPLATE}" \
+    ) \
+    || RESULT='`NO_PR_CREATED`'
+
+  # Return string "REPO_LINK | PR"
+  _repo_name="$(basename $(git rev-parse --show-toplevel))"
+  echo "[https://github.com/michimussato/${_repo_name}](${_repo_name}) | ${RESULT}"
 
   popd || exit 1
-
-  echo "${RESULT}"
 }
 
 
@@ -138,13 +145,12 @@ md+="\n"
 md+="Current Work in Progress:\n"
 md+="\n"
 #  md+="| Repository | PR Created | PR Status | Link |\n"
-md+="| PR Created | Link |\n"
-md+="| ---------- | ---- |\n"
+md+="| PR Created | Repo | Link |\n"
+md+="| ---------- | ---- | ---- |\n"
 
 for PR in "${PULL_REQUESTS[@]}"
 do
-#  echo "PR = ${PR}"
-  if [ "${PR}" == "" ]; then
+  if [[ "${PR}" == *' | `NO_PR_CREATED`' ]]; then
     md+="| &#x2610; | ${PR} |\n"
   else
     md+="| &#x2611; | ${PR} |\n"
