@@ -3,6 +3,7 @@
 # THIS IS A CONCEPT
 # Todo:
 #  - [ ] Python implementation
+#  - [ ] what happens if BASE_BRANCH does not exist?
 
 # Be sure to be on the feature branch (not main)
 # Example
