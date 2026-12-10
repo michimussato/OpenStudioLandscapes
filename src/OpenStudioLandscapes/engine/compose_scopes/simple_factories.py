@@ -90,26 +90,28 @@ def simple_factory_newt(
             env: Dict = CONFIG.env
             landscape_id: str = env.get("LANDSCAPE", "default")
 
-            newt_service = f"newt-{compose_scope}"
+            # seems like Pangolin changed from newt to pangolin-cli
+            pangolin_cli_service = f"pangolin-cli-{compose_scope}"
+            pangolin_cli_image = "docker.io/fosrl/pangolin-cli:latest"
 
             scrape_networks: Dict = kwargs.pop("scrape_networks")
 
             _unique_suffix = f"compose_scope-{compose_scope}.{landscape_id}"
 
             service_dict: DockerComposeServiceDefinition = {
-                "image": "docker.io/fosrl/newt",
-                "container_name": f"{newt_service}.{landscape_id}",
-                "hostname": f"${{HOSTNAME:-undefined}}-{newt_service}",
+                "image": pangolin_cli_image,
+                "container_name": f"{pangolin_cli_service}.{landscape_id}",
+                "hostname": f"${{HOSTNAME:-undefined}}-{pangolin_cli_service}",
                 "restart": DockerComposePolicies.RESTART_POLICY.ALWAYS,
                 "environment": {
                     "TZ": CONFIG.config_engine.tz,
                     "PANGOLIN_ENDPOINT": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__PANGOLIN_ENDPOINT}"
                     % compose_scope.upper(),
-                    "NEWT_ID": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_ID}"
+                    "SITE_ID": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_ID}"
                     % compose_scope.upper(),
-                    "NEWT_SECRET": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_SECRET}"
+                    "SITE_SECRET": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE__COMPOSE_SCOPE_%s__NEWT_SECRET}"
                     % compose_scope.upper(),
-                    "ACCEPT_CLIENTS": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE_%s__ACCEPT_CLIENTS:-false}"
+                    "DISABLE_CLIENTS": "${OPENSTUDIOLANDSCAPES__PANGOLIN_SITE_%s__ACCEPT_CLIENTS:-true}"
                     % compose_scope.upper(),
                     # "ACCEPT_CLIENTS": True,
                     "DOCKER_SOCKET": "/var/run/docker.sock",
