@@ -45,7 +45,7 @@ def simple_factory_newt(
             
             ---
             
-            `newt` is the Pangolin tunnel service. It is the core component to
+            `newt` (deprecated, replaced by `pangolin-cli`) is the Pangolin tunnel service. It is the core component to
             make containerized Features publicly (securely) accessible on the web. 
             It is irrelevant whether Pangolin and `newt` are running on the same
             physical network or not - `newt` tunnels connect _over the web_ to the
@@ -63,8 +63,8 @@ def simple_factory_newt(
             _Docker_ with _Docker Compose_ method for __Operating System__,
             you'll be provided with the following environment variables:
             - `PANGOLIN_ENDPOINT`
-            - `NEWT_ID`
-            - `NEWT_SECRET`
+            - `SITE_ID`
+            - `SITE_SECRET`
             
             This information is required for a Compose Scope to be able
             to connect to the Pangolin Site.
