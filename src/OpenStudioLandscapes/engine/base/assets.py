@@ -161,6 +161,7 @@ def write_dockerfile(
         # Install nix package manager
         # - --no-daemon is not an option: warning: installing Nix as root is not supported by this script!
         RUN curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
+        # Can we install nix into /run/current-system/sw/bin/ ?
         # stderr: #12 18.50 Nix won't work in active shell sessions until you restart them.
         # stderr: #12 18.50 I don't support your init system yet; you may want to add nix-daemon manually.
         # RUN nix --version
@@ -174,6 +175,14 @@ def write_dockerfile(
         # min-free = 500MB (500 * 1024 * 1024)
         # https://nix.dev/manual/nix/2.36/command-ref/conf-file.html?highlight=access-token#conf-min-free
         RUN echo 'min-free = 609190400' >> /etc/nix/nix.conf
+        
+        # make nix available at the standard path
+        # /run/current-system/sw/bin/nix
+        # When not on NixOS (like the workers). 
+        # Deadline needs absolute paths for executable/args
+        # mkdir -p /run/current-system/sw/bin && ln -sfn /root/.nix-profile/bin/nix /run/current-system/sw/bin/nix
+        RUN mkdir -p /run/current-system/sw/bin
+        RUN ln -sfn /root/.nix-profile/bin/nix /run/current-system/sw/bin/nix
         
         ################################################################################
         # Multi Stage: Stage 2
@@ -246,6 +255,20 @@ def write_dockerfile(
         },
     )
 
+
+"""
+0: INFO: Running as user: michael
+0: INFO: Executable: "/bin/bash"
+                       /root/.nix-profile/bin/nix
+0: INFO: Argument: -c "/root/.nix-profile/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start 1045"
+0: INFO: Full Command: "/bin/bash" -c "/root/.nix-profile/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start 1045"
+0: INFO: Startup Directory: "/bin"
+0: INFO: Process Priority: BelowNormal
+0: INFO: Process Affinity: default
+0: INFO: Process is now running
+0: STDOUT: /bin/bash: line 1: /root/.nix-profile/bin/nix: Permission denied
+
+"""
 
 @asset(
     **ASSET_HEADER_BASE,
